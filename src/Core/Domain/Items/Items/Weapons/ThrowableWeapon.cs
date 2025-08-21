@@ -1,0 +1,114 @@
+﻿using System.Text;
+using Domain.Combat.Attacks.Obsoletes;
+using Domain.Combat.Calculations;
+using Domain.Common.Combat;
+using Domain.Common.Combat.Structs;
+using Domain.Common.Contracts.Creatures;
+using Domain.Common.Contracts.Items;
+using Domain.Common.Contracts.Items.Types.Body;
+using Domain.Common.Contracts.Items.Weapons.Attributes;
+using Domain.Common.Helpers;
+using Domain.Common.Item;
+using Domain.Common.Location.Structs;
+using Domain.Common.Parsers;
+using Domain.Items.Bases;
+
+namespace Domain.Items.Items.Weapons;
+
+public class ThrowableWeapon : CumulativeEquipment, IWeapon, IHasAttack, IHasRange
+{
+    public ThrowableWeapon(
+        IItemType itemType,
+        Location location,
+        IDictionary<ItemTypeAttribute, IConvertible> itemTypeAttributes,
+        IDictionary<ItemAttribute, IConvertible> itemAttributes) : base(itemType, location, itemTypeAttributes)
+    {
+        WeaponAttack = new WeaponAttack(itemType, itemAttributes);
+    }
+
+    private decimal BreakChance => Metadata.Attributes.HasCustomAttribute("breakChance")
+        ? Metadata.Attributes.GetCustomAttribute<decimal>("breakChance")
+        : 100;
+
+    public bool ShouldBreak => BreakChance > 0 && GameRandom.Random.Next(1, maxValue: 100) <= BreakChance;
+
+    protected override string PartialInspectionText
+    {
+        get
+        {
+            var range = Range > 0 ? $"Range: {Range}" : string.Empty;
+            var hit = ExtraHitChance > 0 ? $"Hit% +{ExtraHitChance}" : string.Empty;
+            var elementalDamageText = WeaponAttack.ElementalDamage.AttackPower > 0
+                ? $" + {WeaponAttack.ElementalDamage.AttackPower} {DamageTypeParser.Parse(WeaponAttack.ElementalDamage.DamageType)},"
+                : ",";
+
+            var stringBuilder = new StringBuilder();
+
+            if (!string.IsNullOrWhiteSpace(range)) stringBuilder.Append($"{range}, ");
+
+            stringBuilder.Append($"Atk: {WeaponAttack.AttackPower}{elementalDamageText} ");
+            stringBuilder.Append($"Def: {Defense}, ");
+
+            if (!string.IsNullOrWhiteSpace(hit)) stringBuilder.Append($"{hit}, ");
+
+            stringBuilder.Remove(stringBuilder.Length - 2, 2);
+
+            return stringBuilder.ToString();
+        }
+    }
+
+    public WeaponAttack WeaponAttack { get; } //todo: rename to Attack
+
+    public ushort? MinHitChance { get; }
+
+    public override bool CanBeDressed(IPlayer player)
+    {
+        if (Guard.IsNullOrEmpty(Vocations)) return true;
+
+        foreach (var vocation in Vocations)
+            if (vocation == player.VocationType)
+                return true;
+
+        return false;
+    }
+
+    public bool Attack(ICombatActor actor, ICombatActor enemy, out CombatAttackResult combatResult)
+    {
+        combatResult = new CombatAttackResult(Metadata.ShootType);
+
+        if (actor is not IPlayer player) return false;
+
+        var maxDamage = player.CalculateAttackPower(0.09f, AttackPower);
+        var combat = new CombatAttackValue(actor.MinimumAttackPower, maxDamage, Range, DamageType.Physical);
+
+        if (!DistanceCombatAttack.CanAttack(actor, enemy, combat)) return false;
+
+        if (BreakChance > 0 && GameRandom.Random.Next(1, maxValue: 100) <= BreakChance) Reduce();
+
+        var hitChance =
+            (byte)(DistanceHitChanceCalculation.CalculateFor1Hand(player.GetSkillLevel(player.SkillInUse), Range) +
+                   ExtraHitChance);
+        var missed = DistanceCombatAttack.MissedAttack(hitChance);
+
+        if (missed)
+        {
+            combatResult.Missed = true;
+            return true;
+        }
+
+        if (!DistanceCombatAttack.CalculateAttack(actor, enemy, combat, out var damage)) return false;
+
+        enemy.TakeDamage(actor, damage);
+
+        return true;
+    }
+
+    public void OnMoved(IThing to)
+    {
+    }
+
+    public static bool IsApplicable(IItemType type)
+    {
+        return type.Group is ItemGroup.ThrowableDistanceWeapon;
+    }
+}

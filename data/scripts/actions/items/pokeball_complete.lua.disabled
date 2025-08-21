@@ -1,0 +1,364 @@
+local pokeball = Action()
+
+-- Load Pokemon configuration and capture stats
+local pokemonConfig = dofile(CORE_DIRECTORY .. "/lib/pokemon_config.lua")
+local captureStats = dofile(CORE_DIRECTORY .. "/lib/capture_stats.lua")
+
+-- Configuração das pokeballs (baseado no pokedashpota)
+local balls = {
+    pokeball = {emptyId = 11826, usedOn = 11828, rate = 75, name = "Poke Ball"},
+    greatball = {emptyId = 11832, usedOn = 11833, usedOff = 11834, rate = 85, name = "Great Ball"},
+    ultraball = {emptyId = 11835, usedOn = 11836, usedOff = 11837, rate = 95, name = "Ultra Ball"},
+    masterball = {emptyId = 2389, usedOn = 2390, usedOff = 2391, rate = 100, name = "Master Ball"}
+}
+
+-- Natures do Pokemon (afetam stats)
+local natures = {
+    "Hardy", "Lonely", "Brave", "Adamant", "Naughty", "Bold", "Docile", "Relaxed", "Impish", "Lax",
+    "Timid", "Hasty", "Serious", "Jolly", "Naive", "Modest", "Mild", "Quiet", "Bashful", "Rash",
+    "Calm", "Gentle", "Sassy", "Careful", "Quirky"
+}
+
+-- Abilities comuns (simplificado)
+local abilities = {
+    "Overgrow", "Blaze", "Torrent", "Shield Dust", "Run Away", "Keen Eye", "Tangled Feet",
+    "Big Pecks", "Guts", "Hustle", "Intimidate", "Static", "Flash Fire", "Water Absorb"
+}
+
+function getBallKey(uid)
+    for key, value in pairs(balls) do
+        if uid == value.emptyId or uid == value.usedOn or uid == value.usedOff then
+            return key
+        end
+    end
+    return "pokeball"
+end
+
+function getBallInfo(ballKey)
+    return balls[ballKey] or balls["pokeball"]
+end
+
+-- Gerar IVs aleatórios (0-31)
+function generateIVs()
+    return {
+        hp = math.random(0, 31),
+        attack = math.random(0, 31),
+        defense = math.random(0, 31),
+        specialAttack = math.random(0, 31),
+        specialDefense = math.random(0, 31),
+        speed = math.random(0, 31)
+    }
+end
+
+-- Calcular perfection dos IVs
+function calculateIVPerfection(ivs)
+    local total = ivs.hp + ivs.attack + ivs.defense + ivs.specialAttack + ivs.specialDefense + ivs.speed
+    local maxTotal = 31 * 6 -- 186
+    return math.floor((total / maxTotal) * 100 * 10) / 10 -- Arredonda para 1 casa decimal
+end
+
+-- Gerar nature aleatória
+function generateNature()
+    return natures[math.random(1, #natures)]
+end
+
+-- Gerar ability baseada no Pokemon
+function generateAbility(pokemonName)
+    local possibleAbilities = pokemonConfig.abilities[pokemonName]
+    if possibleAbilities and #possibleAbilities > 0 then
+        return possibleAbilities[math.random(1, #possibleAbilities)]
+    end
+    return abilities[math.random(1, #abilities)] -- fallback
+end
+
+-- Verificar se Pokemon é shiny baseado na config
+function isShiny(pokemonName)
+    local shinyRate = pokemonConfig.shinyRates[pokemonName] or 4096
+    return math.random(1, shinyRate) == 1
+end
+
+-- Gerar GUID único para o Pokemon
+function generatePokemonGUID()
+    local chars = "0123456789abcdef"
+    local uuid = ""
+    for i = 1, 32 do
+        if i == 9 or i == 13 or i == 17 or i == 21 then
+            uuid = uuid .. "-"
+        end
+        local randomIndex = math.random(1, #chars)
+        uuid = uuid .. chars:sub(randomIndex, randomIndex)
+    end
+    return uuid
+end
+
+-- Enviar dados para o backend C# via HTTP
+function sendCaptureToBackend(playerName, pokemonData)
+    -- Esta função seria chamada através de um evento customizado
+    -- que o backend C# escutaria para processar a captura
+    local eventData = {
+        type = "pokemon_capture",
+        playerName = playerName,
+        pokemon = pokemonData
+    }
+    
+    -- Trigger evento customizado que o C# vai capturar
+    Game.broadcastMessage("[POKEMON_CAPTURE]" .. playerName .. ":" .. pokemonData.guid, MESSAGE_EVENT_ADVANCE)
+end
+
+function doAddPokeball(player, pokemonName, pokemonLevel, ballKey, ivs, nature, ability, shiny)
+    local ballInfo = getBallInfo(ballKey)
+    
+    -- Criar a pokeball usada
+    local addBall = player:addItem(ballInfo.usedOn, 1)
+    if not addBall then
+        print("ERROR! Failed to add pokeball to player " .. player:getName())
+        return false, nil
+    end
+    
+    -- Gerar GUID único para o Pokemon
+    local pokemonGUID = generatePokemonGUID()
+    
+    -- Criar dados completos do Pokemon
+    local pokemonData = {
+        guid = pokemonGUID,
+        name = pokemonName,
+        level = pokemonLevel,
+        nature = nature,
+        ability = ability,
+        shiny = shiny,
+        ivs = ivs,
+        perfection = calculateIVPerfection(ivs),
+        ballType = ballInfo.name,
+        capturedAt = os.time(),
+        health = 100
+    }
+    
+    -- Definir atributos na pokeball
+    addBall:setCustomAttribute("pokemonGUID", pokemonGUID)
+    addBall:setCustomAttribute("pokemonName", pokemonName)
+    addBall:setCustomAttribute("pokemonLevel", pokemonLevel)
+    addBall:setCustomAttribute("pokemonNature", nature)
+    addBall:setCustomAttribute("pokemonAbility", ability)
+    addBall:setCustomAttribute("pokemonShiny", shiny and "true" or "false")
+    addBall:setCustomAttribute("pokemonIVHP", ivs.hp)
+    addBall:setCustomAttribute("pokemonIVAttack", ivs.attack)
+    addBall:setCustomAttribute("pokemonIVDefense", ivs.defense)
+    addBall:setCustomAttribute("pokemonIVSpecialAttack", ivs.specialAttack)
+    addBall:setCustomAttribute("pokemonIVSpecialDefense", ivs.specialDefense)
+    addBall:setCustomAttribute("pokemonIVSpeed", ivs.speed)
+    addBall:setCustomAttribute("pokemonPerfection", pokemonData.perfection)
+    addBall:setCustomAttribute("ballType", ballInfo.name)
+    addBall:setCustomAttribute("owner", player:getName())
+    addBall:setCustomAttribute("capturedAt", os.time())
+    
+    -- Criar descrição detalhada
+    local shinyText = shiny and " ✨ (Shiny)" or ""
+    local description = string.format(
+        "Contains a %s%s (Level %d)\n" ..
+        "Nature: %s | Ability: %s\n" ..
+        "IVs - HP: %d, ATK: %d, DEF: %d\n" ..
+        "SP.ATK: %d, SP.DEF: %d, SPD: %d\n" ..
+        "Total: %d/186 (%.1f%% perfection)\n" ..
+        "Captured with: %s",
+        pokemonName, shinyText, pokemonLevel,
+        nature, ability,
+        ivs.hp, ivs.attack, ivs.defense,
+        ivs.specialAttack, ivs.specialDefense, ivs.speed,
+        ivs.hp + ivs.attack + ivs.defense + ivs.specialAttack + ivs.specialDefense + ivs.speed,
+        pokemonData.perfection,
+        ballInfo.name
+    )
+    
+    addBall:setAttribute(ITEM_ATTRIBUTE_DESCRIPTION, description)
+    
+    -- Enviar dados para o backend C#
+    sendCaptureToBackend(player:getName(), pokemonData)
+    
+    print("DEBUG: Successfully created pokeball with " .. pokemonName .. " (GUID: " .. pokemonGUID .. ")")
+    return true, pokemonData
+end
+
+-- Animação da pokeball voando até o target
+function sendPokeballAnimation(player, fromPos, toPos)
+    fromPos:sendDistanceEffect(toPos, CONST_ANI_POKEBALL or CONST_ANI_SMALLSTONE)
+end
+
+-- Animação de tentativa de captura
+function sendCaptureAttemptAnimation(position, attempts)
+    for i = 1, attempts do
+        addEvent(function()
+            position:sendMagicEffect(CONST_ME_POKEBALL_CAPTURE or CONST_ME_YELLOW_RINGS)
+        end, i * 1000)
+    end
+end
+
+-- Animação de sucesso na captura
+function sendCaptureSuccessAnimation(position)
+    position:sendMagicEffect(CONST_ME_FIREWORK_YELLOW)
+    position:sendMagicEffect(CONST_ME_STUN)
+end
+
+-- Animação de falha na captura
+function sendCaptureFailAnimation(position)
+    position:sendMagicEffect(CONST_ME_POFF)
+    position:sendMagicEffect(CONST_ME_BLOCKHIT)
+end
+
+-- Calcular chance de captura baseada no Pokemon específico
+function calculateCaptureChance(ballKey, pokemonName, pokemonLevel, pokemonHP)
+    local ballInfo = getBallInfo(ballKey)
+    local baseRate = ballInfo.rate
+    local pokemonCatchRate = pokemonConfig.catchRates[pokemonName] or 45
+    
+    -- Fórmula de captura baseada no Pokemon real
+    local hpFactor = (100 - pokemonHP) / 100 -- Menos HP = mais fácil capturar
+    local levelFactor = math.max(0.1, (50 - pokemonLevel) / 50) -- Level mais alto = mais difícil
+    local catchRateFactor = pokemonCatchRate / 255 -- Normalizar catch rate
+    
+    local finalChance = math.min(95, baseRate * (0.3 + hpFactor * 0.3 + levelFactor * 0.2 + catchRateFactor * 0.2))
+    
+    if ballKey == "masterball" then
+        finalChance = 100 -- Master Ball sempre captura
+    end
+    
+    return math.floor(finalChance)
+end
+
+function pokeball.onUse(player, item, fromPosition, target, toPosition, isHotkey)
+    -- Verificar se o target é um tile com corpse
+    local tile = Tile(toPosition)
+    if not tile or not tile:getTopDownItem() or not ItemType(tile:getTopDownItem():getId()):isCorpse() then
+        player:sendCancelMessage("You can only use this on creature corpses.")
+        return false
+    end
+
+    local corpse = tile:getTopDownItem()
+    
+    -- Verificar se é o dono do corpse
+    local owner = corpse:getAttribute(ITEM_ATTRIBUTE_CORPSEOWNER)
+    if owner ~= 0 and owner ~= player:getId() then
+        player:sendCancelMessage("You are not the owner of this corpse.")
+        return false
+    end
+
+    -- Obter informações do corpse
+    local corpseId = corpse:getId()
+    local corpuseName = corpse:getName()
+    
+    -- Extrair level e atributos do corpse
+    local pokemonLevel = tonumber(corpse:getCustomAttribute("OriginalLevel")) or math.random(5, 20)
+    local pokemonHP = tonumber(corpse:getCustomAttribute("CurrentHealth")) or 0
+    
+    -- Mapear corpse ID para Pokemon name usando config
+    local pokemonName = pokemonConfig.corpseMapping[corpseId]
+    if not pokemonName then
+        player:sendCancelMessage("This creature cannot be captured.")
+        return false
+    end
+
+    -- Obter informações da pokeball
+    local ballKey = getBallKey(item:getId())
+    local ballInfo = getBallInfo(ballKey)
+    
+    -- Remover a pokeball vazia
+    item:remove(1)
+    
+    -- Animação da pokeball voando
+    sendPokeballAnimation(player, player:getPosition(), toPosition)
+    
+    -- Calcular chance de captura
+    local captureChance = calculateCaptureChance(ballKey, pokemonName, pokemonLevel, pokemonHP)
+    local attempts = math.random(1, 3) -- Número de tentativas de captura
+    
+    -- Enviar mensagem inicial
+    player:sendTextMessage(MESSAGE_STATUS_CONSOLE_BLUE, 
+        string.format("You threw a %s at %s! (Capture chance: %d%%)", 
+        ballInfo.name, pokemonName, captureChance))
+    
+    -- Animação de tentativas
+    sendCaptureAttemptAnimation(toPosition, attempts)
+    
+    -- Determinar sucesso da captura
+    local captureSuccess = math.random(1, 100) <= captureChance
+    
+    -- Processar resultado após as animações
+    addEvent(function()
+        if captureSuccess then
+            -- SUCESSO NA CAPTURA
+            
+            -- Gerar atributos baseados no Pokemon específico
+            local ivs = generateIVs()
+            local nature = generateNature()
+            local ability = generateAbility(pokemonName)
+            local shiny = isShiny(pokemonName)
+            
+            -- Remover o corpse
+            corpse:remove()
+            
+            -- Adicionar pokeball capturada
+            local success, pokemonData = doAddPokeball(player, pokemonName, pokemonLevel, ballKey, ivs, nature, ability, shiny)
+            
+            if success then
+                -- Registrar captura bem sucedida
+                addPokemonCapture(player:getName(), pokemonName, ballInfo.name, true)
+                
+                -- Animação de sucesso
+                sendCaptureSuccessAnimation(toPosition)
+                
+                -- Mensagens de sucesso
+                local shinyText = shiny and " ✨" or ""
+                player:sendTextMessage(MESSAGE_EVENT_ADVANCE, 
+                    string.format("Congratulations! You caught %s%s!", pokemonName, shinyText))
+                
+                -- Mensagem detalhada no console
+                local detailedMsg = string.format(
+                    "%s captured! Level %d | Nature: %s | Ability: %s | IVs: %d/%d/%d/%d/%d/%d (%.1f%% perfect)",
+                    pokemonName, pokemonLevel, nature, ability,
+                    ivs.hp, ivs.attack, ivs.defense, ivs.specialAttack, ivs.specialDefense, ivs.speed,
+                    pokemonData.perfection
+                )
+                player:sendTextMessage(MESSAGE_STATUS_CONSOLE_ORANGE, detailedMsg)
+                
+                -- Broadcast para outros players próximos
+                local spectators = Game.getSpectators(player:getPosition(), false, true, 7, 7, 5, 5)
+                for _, spectator in pairs(spectators) do
+                    if spectator ~= player then
+                        spectator:sendTextMessage(MESSAGE_STATUS_CONSOLE_BLUE,
+                            string.format("%s caught a %s%s!", player:getName(), pokemonName, shinyText))
+                    end
+                end
+                
+            else
+                player:sendCancelMessage("Failed to create pokeball.")
+            end
+        else
+            -- FALHA NA CAPTURA
+            
+            -- Registrar tentativa falhada
+            addPokemonCapture(player:getName(), pokemonName, ballInfo.name, false)
+            
+            -- Animação de falha
+            sendCaptureFailAnimation(toPosition)
+            
+            -- Mensagens de falha
+            player:sendTextMessage(MESSAGE_STATUS_CONSOLE_RED, 
+                string.format("%s broke free from the %s!", pokemonName, ballInfo.name))
+            
+            -- Pokeball volta para o inventário como "usada" mas vazia
+            local emptyBall = player:addItem(ballInfo.emptyId, 1)
+            if emptyBall then
+                emptyBall:setAttribute(ITEM_ATTRIBUTE_DESCRIPTION, 
+                    string.format("This %s was used but failed to catch a Pokemon.", ballInfo.name))
+            end
+        end
+    end, (attempts + 1) * 1000)
+
+    return true
+end
+
+-- Registrar a ação principal para todas as pokeballs
+pokeball:id(11826) -- Poke Ball
+pokeball:id(11832) -- Great Ball  
+pokeball:id(11835) -- Ultra Ball
+pokeball:id(2389)  -- Master Ball
+pokeball:register()

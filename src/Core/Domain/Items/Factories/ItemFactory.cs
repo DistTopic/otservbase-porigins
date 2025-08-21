@@ -1,0 +1,320 @@
+﻿using Domain.Common.Contracts;
+using Domain.Common.Contracts.Creatures;
+using Domain.Common.Contracts.DataStores;
+using Domain.Common.Contracts.Items;
+using Domain.Common.Helpers;
+using Domain.Common.Item;
+using Domain.Common.Location.Structs;
+using Domain.Creatures.Monster.Loot;
+using Domain.Creatures.Player.Inventory;
+using Domain.Items.Items;
+using Domain.Items.Items.Containers;
+using Domain.Items.Items.Cumulatives;
+using Domain.Items.Items.UsableItems;
+using CreateItem = Domain.Common.Contracts.Items.CreateItem;
+using Items_CreateItem = Domain.Common.Contracts.Items.CreateItem;
+
+namespace Domain.Items.Factories;
+
+public class ItemFactory : IItemFactory
+{
+    public ItemFactory(
+        IEnumerable<IItemEventSubscriber> itemEventSubscribers,
+        DefenseEquipmentFactory defenseEquipmentFactory,
+        WeaponFactory weaponFactory,
+        ContainerFactory containerFactory,
+        RuneFactory runeFactory,
+        GroundFactory groundFactory,
+        CumulativeFactory cumulativeFactory,
+        GenericItemFactory genericItemFactory,
+        IItemTypeStore itemTypeStore,
+        ICoinTypeStore coinTypeStore)
+    {
+        ItemEventSubscribers = itemEventSubscribers;
+        DefenseEquipmentFactory = defenseEquipmentFactory;
+        WeaponFactory = weaponFactory;
+        ContainerFactory = containerFactory;
+        RuneFactory = runeFactory;
+        GroundFactory = groundFactory;
+        CumulativeFactory = cumulativeFactory;
+        GenericItemFactory = genericItemFactory;
+        ItemTypeStore = itemTypeStore;
+        CoinTypeStore = coinTypeStore;
+        Instance = this;
+    }
+
+    public static IItemFactory Instance { get; private set; }
+    public IEnumerable<IItemEventSubscriber> ItemEventSubscribers { get; set; }
+    public DefenseEquipmentFactory DefenseEquipmentFactory { get; set; }
+    public WeaponFactory WeaponFactory { get; set; }
+    public ContainerFactory ContainerFactory { get; set; }
+    public RuneFactory RuneFactory { get; set; }
+    public GroundFactory GroundFactory { get; set; }
+    public CumulativeFactory CumulativeFactory { get; set; }
+    public GenericItemFactory GenericItemFactory { get; set; }
+    public IItemTypeStore ItemTypeStore { get; set; }
+    public ICoinTypeStore CoinTypeStore { get; set; }
+    public event Items_CreateItem OnItemCreated;
+
+    public IItem CreateLootCorpse(
+        ushort typeId,
+        Location location,
+        Loot loot,
+        IThing killer)
+    {
+        if (!ItemTypeStore.TryGetValue(typeId, out var itemType)) return null;
+
+        var createdItem = new LootContainer(itemType, location, loot);
+
+        if (killer is ISummon summonKiller)
+            createdItem.Attributes.SetAttribute(
+                ItemAttribute.CorpseOwner, summonKiller.Master.CreatureId);
+        else if (killer is ICreature creatureKiller)
+            createdItem.Attributes.SetAttribute(
+                ItemAttribute.CorpseOwner, creatureKiller.CreatureId);
+
+        SubscribeEvents(createdItem);
+
+        OnItemCreated?.Invoke(createdItem);
+
+        return createdItem;
+    }
+
+    public IItem Create(
+        ushort typeId,
+        Location location,
+        int count = 1,
+        IEnumerable<IItem> children = null)
+    {
+        var itemTypeAttributes = new Dictionary<ItemTypeAttribute, IConvertible> { { ItemTypeAttribute.Count, count } };
+
+        var itemTypeCustomAttributes = new Dictionary<string, IConvertible>();
+        var itemAttributes = new Dictionary<ItemAttribute, IConvertible>();
+        var itemCustomAttributes = new Dictionary<string, IConvertible>();
+        return Create(typeId, location, itemTypeAttributes, itemTypeCustomAttributes, itemAttributes,
+            itemCustomAttributes, children);
+    }
+
+    public IItem Create(
+        ushort typeId,
+        Location location,
+        IDictionary<ItemTypeAttribute, IConvertible> itemTypeAttributes = null,
+        IDictionary<string, IConvertible> itemTypeCustomAttributes = null,
+        IDictionary<ItemAttribute, IConvertible> itemAttributes = null,
+        IDictionary<string, IConvertible> itemCustomAttributes = null,
+        IEnumerable<IItem> children = null)
+    {
+        if (!ItemTypeStore.TryGetValue(typeId, out var itemType)) return null;
+
+        var createdItem = CreateItem(itemType, location, itemTypeAttributes, itemAttributes, children);
+
+        SetAttributes(itemTypeAttributes, itemTypeCustomAttributes, itemAttributes, itemCustomAttributes, createdItem);
+
+        SubscribeEvents(createdItem);
+
+        OnItemCreated?.Invoke(createdItem);
+
+        return createdItem;
+    }
+
+    public IItem Create(
+        IItemType itemType,
+        Location location,
+        IDictionary<ItemTypeAttribute, IConvertible> itemTypeAttributes = null,
+        IDictionary<string, IConvertible> itemTypeCustomAttributes = null,
+        IDictionary<ItemAttribute, IConvertible> itemAttributes = null,
+        IDictionary<string, IConvertible> itemCustomAttributes = null,
+        IEnumerable<IItem> children = null)
+    {
+        // Special debug for item 2391
+        if (itemType.ServerId == 2391)
+        {
+            if (itemCustomAttributes?.ContainsKey("CapturedCreature") == true)
+            {
+            }
+        }
+
+        // Special debug for item 2390
+        if (itemType.ServerId == 2390)
+        {
+            if (itemCustomAttributes?.ContainsKey("CapturedCreature") == true)
+            {
+            }
+        }
+
+        var createdItem = CreateItem(itemType, location, itemTypeAttributes, itemAttributes, children);
+
+        SetAttributes(itemTypeAttributes, itemTypeCustomAttributes, itemAttributes, itemCustomAttributes, createdItem);
+
+        SubscribeEvents(createdItem);
+
+        OnItemCreated?.Invoke(createdItem);
+
+        return createdItem;
+    }
+
+    public IEnumerable<Coin> CreateCoins(ulong amount)
+    {
+        var coinsToAdd = CoinCalculator.Calculate(CoinTypeStore.Map, amount);
+
+        foreach (var coinToAdd in coinsToAdd)
+        {
+            var createdCoin = Create(coinToAdd.Item1, Location.Inventory(Slot.Backpack), null);
+            if (createdCoin is not Coin newCoin) continue;
+            newCoin.Amount = coinToAdd.Item2;
+
+            OnItemCreated?.Invoke(newCoin);
+
+            yield return newCoin;
+        }
+    }
+
+    public IItem Create(
+        string name,
+        Location location,
+        IDictionary<ItemTypeAttribute, IConvertible> itemTypeAttributes = null,
+        IDictionary<string, IConvertible> itemTypeCustomAttributes = null,
+        IDictionary<ItemAttribute, IConvertible> itemAttributes = null,
+        IDictionary<string, IConvertible> itemCustomAttributes = null,
+        IEnumerable<IItem> children = null)
+    {
+        var item = ItemTypeStore.All.FirstOrDefault(x =>
+            x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+        return item is null
+            ? null
+            : Create(item.ServerId, location, itemTypeAttributes, itemTypeCustomAttributes, itemAttributes,
+                itemCustomAttributes, children);
+    }
+
+    private static void SetAttributes(
+        IDictionary<ItemTypeAttribute, IConvertible> itemTypeAttributes,
+        IDictionary<string, IConvertible> itemTypeCustomAttributes,
+        IDictionary<ItemAttribute, IConvertible> itemAttributes,
+        IDictionary<string, IConvertible> itemCustomAttributes,
+        IItem createdItem)
+    {
+        if (Guard.IsNull(createdItem))
+            return;
+
+        if (!Guard.IsNull(itemTypeAttributes) && itemTypeAttributes.Any())
+            createdItem.Metadata.Attributes.SetAttribute(itemTypeAttributes);
+
+        if (!Guard.IsNull(itemTypeCustomAttributes) && itemTypeCustomAttributes.Any())
+            createdItem.Metadata.Attributes.SetCustomAttribute(itemTypeCustomAttributes);
+
+        if (!Guard.IsNull(itemAttributes) && itemAttributes.Any())
+            createdItem.Attributes.SetAttribute(itemAttributes);
+
+        if (!Guard.IsNull(itemCustomAttributes) && itemCustomAttributes.Any())
+            createdItem.Attributes.SetCustomAttribute(itemCustomAttributes);
+    }
+
+    private void SubscribeEvents(IItem createdItem)
+    {
+        if (Guard.IsNull(createdItem)) return;
+
+        if (ItemEventSubscribers is null) return;
+
+        foreach (var gameSubscriber in ItemEventSubscribers.Where(x =>
+                     x.GetType().IsAssignableTo(typeof(IGameEventSubscriber)))) //register game events first
+            gameSubscriber.Subscribe(createdItem);
+
+        foreach (var subscriber in ItemEventSubscribers.Where(x =>
+                     !x.GetType().IsAssignableTo(typeof(IGameEventSubscriber)))) //than register server events
+            subscriber.Subscribe(createdItem);
+    }
+
+    private IItem CreateItem(
+        IItemType itemType,
+        Location location,
+        IDictionary<ItemTypeAttribute, IConvertible> itemTypeAttributes,
+        IDictionary<ItemAttribute, IConvertible> itemAttributes,
+        IEnumerable<IItem> children)
+    {
+        if (itemType.ServerId < 100) return null;
+
+        if (itemType.Group == ItemGroup.Deprecated) return null;
+
+        if (itemType.Attributes.GetAttribute(ItemTypeAttribute.Script) is { } script)
+            if (ItemFromScriptFactory.Create(itemType, location, itemTypeAttributes, script) is { } instance)
+                return instance;
+
+        if (DefenseEquipmentFactory?.Create(itemType, location) is { } equipment) return equipment;
+        if (WeaponFactory?.Create(itemType, location, itemTypeAttributes, itemAttributes) is { } weapon) return weapon;
+        if (ContainerFactory?.Create(itemType, location, children) is { } container) return container;
+        if (RuneFactory?.Create(itemType, location, itemTypeAttributes) is { } rune) return rune;
+        if (GroundFactory?.Create(itemType, location) is { } ground) return ground;
+
+        if (CumulativeFactory?.Create(itemType, location, itemTypeAttributes) is { } cumulative) return cumulative;
+
+        if (LiquidPool.IsApplicable(itemType)) return new LiquidPool(itemType, location, itemTypeAttributes);
+        if (MagicField.IsApplicable(itemType)) return new MagicField(itemType, location);
+        if (FloorChanger.IsApplicable(itemType)) return new FloorChanger(itemType, location);
+
+        if (TeleportItem.IsApplicable(itemType)) return new TeleportItem(itemType, location);
+        if (Paper.IsApplicable(itemType)) return new Paper(itemType, location);
+        if (Sign.IsApplicable(itemType, itemAttributes)) return new Sign(itemType, location);
+
+        // POKEMON SYSTEM: Completely disabled C# pokeball handlers
+        // The Lua system (data/scripts/actions/items/pokeball.lua) handles all Pokemon functionality:
+        // - ID 2389: Empty Master Ball (capture) - handled by pokeball.lua
+        // - ID 2390: Filled Master Ball (summon/return) - handled by pokeballRelease.lua
+        // - ID 2391: Active Master Ball (when Pokemon is out) - handled by pokeballRelease.lua
+        // All pokeball logic is now handled by Lua scripts for consistency
+        /*
+        // Check for EmptyPokeballItem (item 2389 - Master Ball)
+        if (EmptyPokeballItem.IsApplicable(itemType)) 
+        {
+            try 
+            {
+                var emptyPokeball = new EmptyPokeballItem(itemType, location);
+                return emptyPokeball;
+            }
+            catch (Exception ex)
+            {
+            }
+        }
+
+        // Check for FilledPokeballItem (item 2390)
+        if (FilledPokeballItem.IsApplicable(itemType)) 
+        {
+            try 
+            {
+                var filledPokeball = new FilledPokeballItem(itemType, location);
+                return filledPokeball;
+            }
+            catch (Exception ex)
+            {
+                throw; // Re-throw to maintain original behavior
+            }
+        }
+        */
+
+        /*
+        // Check for UsedPokeballItem (item 2391)
+        if (UsedPokeballItem.IsApplicable(itemType)) 
+        {
+            try 
+            {
+                var usedPokeball = new UsedPokeballItem(itemType, location);
+                return usedPokeball;
+            }
+            catch (Exception ex)
+            {
+                throw; // Re-throw to maintain original behavior
+            }
+        }
+        */
+
+        if (UsableOnItem.IsApplicable(itemType))
+        {
+            if (FloorChangerUsableItem.IsApplicable(itemType))
+                return new FloorChangerUsableItem(itemType, location);
+
+            return new UsableOnItem(itemType, location);
+        }
+
+        return GenericItemFactory?.Create(itemType, location);
+    }
+}

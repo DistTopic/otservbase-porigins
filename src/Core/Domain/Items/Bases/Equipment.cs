@@ -1,0 +1,196 @@
+﻿using System.Text;
+using Domain.Common;
+using Domain.Common.Combat.Structs;
+using Domain.Common.Contracts.Creatures;
+using Domain.Common.Contracts.Items;
+using Domain.Common.Contracts.Items.Types;
+using Domain.Common.Helpers;
+using Domain.Common.Item;
+using Domain.Common.Location.Structs;
+using Domain.Creatures.Events.Player;
+using Domain.Items.Factories.AttributeFactory;
+using Domain.Items.Items.Attributes;
+
+namespace Domain.Items.Bases;
+
+public abstract class Equipment : BaseItem, IEquipment
+{
+    protected Equipment(IItemType type, Location location) : base(type, location)
+    {
+        if (type.Attributes.SkillBonuses?.Any() ?? false) SkillBonus = new SkillBonus(this);
+        Protection = ProtectionFactory.Create(this);
+    }
+
+    public IProtection Protection { get; private set; }
+    public ISkillBonus SkillBonus { get; private set; }
+    public IChargeable Chargeable { get; init; }
+
+    protected abstract string PartialInspectionText { get; }
+    public Func<ushort, IItemType> ItemTypeFinder { get; init; }
+    public IPlayer PlayerDressing { get; set; }
+
+    public event Action<IEquipment> OnDressed;
+    public event Action<IEquipment> OnUndressed;
+
+    public string InspectionText
+    {
+        get
+        {
+            var stringBuilder = new StringBuilder();
+            var attributeStringBuilder = new StringBuilder();
+
+            void AppendAttributes(string attributes)
+            {
+                if (!string.IsNullOrWhiteSpace(attributes)) attributeStringBuilder.Append($", {attributes}");
+            }
+
+            AppendAttributes(PartialInspectionText);
+            AppendAttributes($"{SkillBonus}");
+            AppendAttributes($"{Protection}");
+
+            if (attributeStringBuilder.Length > 0) stringBuilder.Append($"({attributeStringBuilder.Remove(0, 2)})");
+
+            if (Decay is not null) stringBuilder.Append($" that {Decay}");
+            if (Chargeable is not null && Chargeable.ShowCharges) stringBuilder.Append($" that {Chargeable}");
+            return stringBuilder.ToString();
+        }
+    }
+
+    public string CloseInspectionText => InspectionText;
+
+    #region Protection
+
+    public bool Protect(CombatDamage damage)
+    {
+        if (NoCharges) return false;
+        var @protected = Protection?.Protect(damage) ?? false;
+        if (@protected) DecreaseCharges();
+        return true;
+    }
+
+    #endregion
+
+    public abstract bool CanBeDressed(IPlayer player);
+    public byte[] Vocations => Metadata.Attributes.GetRequiredVocations();
+    public ushort MinLevel => Metadata.Attributes.GetAttribute<ushort>(ItemTypeAttribute.MinimumLevel);
+
+    #region Charges
+
+    public ushort Charges => Chargeable?.Charges ?? 0;
+    public bool NoCharges => Chargeable?.NoCharges ?? false;
+    public bool ShowCharges => Chargeable?.ShowCharges ?? false;
+
+    public void DecreaseCharges()
+    {
+        Chargeable?.DecreaseCharges();
+    }
+
+    #endregion
+
+    #region Skill Bonus
+
+    public void AddSkillBonus(IPlayer player)
+    {
+        if (Expired) return;
+        SkillBonus?.AddSkillBonus(player);
+    }
+
+    public void RemoveSkillBonus(IPlayer player)
+    {
+        SkillBonus?.RemoveSkillBonus(player);
+    }
+
+    #endregion
+
+    #region Dressable
+
+    public void DressedIn(IPlayer player)
+    {
+        if (Guard.AnyNull(player)) return;
+        TransformOnEquip();
+
+        PlayerDressing = player;
+        AddSkillBonus(player);
+        StartDecay();
+        OnDressed?.Invoke(this);
+        player.OnDressedItem(this);
+        EventAggregator.Publish(new PlayerInventoryUpdateEvent(player, this, Location.Slot, true));
+    }
+
+    public void UndressFrom(IPlayer player)
+    {
+        if (Guard.AnyNull(player)) return;
+
+        RemoveSkillBonus(player);
+
+        TransformOnDequip();
+
+        PlayerDressing = null;
+        PauseDecay();
+        OnUndressed?.Invoke(this);
+        EventAggregator.Publish(new PlayerInventoryUpdateEvent(player, this, Location.Slot, false));
+    }
+
+    #endregion
+
+    #region Decay
+
+    public bool Expired => Decay?.Expired ?? false;
+
+    public void StartDecay()
+    {
+        if (Guard.AnyNull(Metadata)) return;
+        if (Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.StopDecaying, out var stopDecaying) &&
+            stopDecaying == 1) return;
+        Decay?.StartDecay();
+    }
+
+    public void PauseDecay()
+    {
+        if (Metadata is null) return;
+
+        var hasStopDecaying =
+            Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.StopDecaying, out var stopDecaying);
+        if (!hasStopDecaying || stopDecaying == 0) return;
+
+        Decay?.PauseDecay();
+    }
+
+    #endregion
+
+    #region Transformable
+
+    public void TransformOnEquip()
+    {
+        if (!Metadata.Attributes.HasAttribute(ItemTypeAttribute.TransformEquipTo)) return;
+
+        var before = Metadata;
+        UpdateMetadata(TransformEquipItem);
+
+        if (Metadata.Attributes.SkillBonuses is not null) SkillBonus ??= new SkillBonus(this);
+        Decay ??= DecayableFactory.CreateIfItemIsDecayable(this);
+        Protection ??= ProtectionFactory.Create(this);
+
+        OnTransformed?.Invoke(before, Metadata);
+    }
+
+    public void TransformOnDequip()
+    {
+        if (!Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.TransformDequipTo, out _)) return;
+
+        var before = Metadata;
+        UpdateMetadata(TransformDequipItem);
+
+        OnTransformed?.Invoke(before, Metadata);
+    }
+
+    public IItemType TransformEquipItem =>
+        ItemTypeFinder?.Invoke(Metadata.Attributes.GetAttribute<ushort>(ItemTypeAttribute.TransformEquipTo));
+
+    public IItemType TransformDequipItem =>
+        ItemTypeFinder?.Invoke(Metadata.Attributes.GetAttribute<ushort>(ItemTypeAttribute.TransformDequipTo));
+
+    public event TransformEquipment OnTransformed;
+
+    #endregion
+}

@@ -1,0 +1,25 @@
+﻿using Domain.Common.Contracts.Items;
+using Domain.Common.Item;
+using Domain.Common.Location.Structs;
+
+namespace Domain.Items.Items.Cumulatives;
+
+public class Coin : Cumulative
+{
+    public Coin(IItemType type, Location location, IDictionary<ItemTypeAttribute, IConvertible> attributes) : base(type,
+        location, attributes)
+    {
+    }
+
+    public Coin(IItemType type, Location location, byte amount) : base(type, location, amount)
+    {
+    }
+
+    private uint WorthMultiplier => Metadata.Attributes.GetAttribute<uint>(ItemTypeAttribute.Worth);
+    public uint Worth => Amount * WorthMultiplier;
+
+    public static bool IsApplicable(IItemType type)
+    {
+        return type.Group is ItemGroup.Coin;
+    }
+}

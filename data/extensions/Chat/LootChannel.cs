@@ -1,0 +1,34 @@
+﻿using Domain.Chat;
+using Domain.Chat.Rules;
+
+namespace PoriginsServer.Extensions.Chat;
+
+public class LootChannel : PersonalChatChannel
+{
+    public LootChannel(ushort id, string name) : base(id, name)
+    {
+    }
+
+    public override string Name => "Loot";
+
+    public override bool Opened
+    {
+        get => false;
+        init => base.Opened = value;
+    }
+
+    public override SpeechType ChatColor
+    {
+        get => SpeechType.ChannelYellow;
+        init => base.ChatColor = SpeechType.ChannelYellow;
+    }
+
+    public override ChannelRule WriteRule
+    {
+        get => new()
+        {
+            AllowedVocations = new[] { byte.MaxValue }
+        };
+        init => base.WriteRule = value;
+    }
+}

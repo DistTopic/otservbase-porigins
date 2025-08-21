@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <Compile Remove="Combat\**"/>
+        <EmbeddedResource Remove="Combat\**"/>
+        <None Remove="Combat\**"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Serilog" Version="4.3.0"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Core\Domain\Domain.csproj" />
+        <ProjectReference Include="..\..\Loaders\PoriginsServer.Loaders\PoriginsServer.Loaders.csproj"/>
+        <ProjectReference Include="..\..\ApplicationServer\PoriginsServer.Server\PoriginsServer.Server.csproj"/>
+        <ProjectReference Include="..\..\Database\PoriginsServer.Data\PoriginsServer.Data.csproj"/>
+
+        <ProjectReference Include="..\PoriginsServer.Server.Contracts\PoriginsServer.Server.Common.csproj"/>
+    </ItemGroup>
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <Platforms>AnyCPU;x64</Platforms>
+        <IsPublishable>false</IsPublishable>
+    </PropertyGroup>
+
+</Project>

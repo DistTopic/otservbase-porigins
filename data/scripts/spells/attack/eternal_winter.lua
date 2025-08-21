@@ -1,0 +1,33 @@
+---@diagnostic disable: lowercase-global
+
+local combat = Combat()
+combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_ICEDAMAGE)
+combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_ICETORNADO)
+combat:setArea(createCombatArea(AREA_CIRCLE5X5))
+
+combat:setCallback(CALLBACK_PARAM_LEVELMAGICVALUE, function(player, level, maglevel)
+    local min = (level / 5) + (maglevel * 6)
+    local max = (level / 5) + (maglevel * 12)
+    return -min, -max
+end)
+
+local spell = Spell("instant")
+
+spell:onCastSpell(function(creature, var)
+    return combat:execute(creature, var)
+end)
+
+spell:group("attack", "focus")
+spell:id(118)
+spell:name("Eternal Winter")
+spell:words("exevo gran mas frigo")
+spell:level(60)
+spell:mana(1050)
+spell:isPremium(true)
+spell:range(5)
+spell:isSelfTarget(true)
+spell:cooldown(40 * 1000)
+spell:groupCooldown(4 * 1000, 40 * 1000)
+spell:needLearn(false)
+spell:vocation("druid;true", "elder druid;true")
+spell:register()

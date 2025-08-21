@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project>
+    <PropertyGroup>
+        <ProductName>POriginsServer</ProductName>
+        <RepositoryUrl>https://github.com/DistTopic/otservbase-porigins</RepositoryUrl>
+        <LangVersion>Latest</LangVersion>
+        <TargetFramework>net9.0</TargetFramework>
+        <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+        <Deterministic>true</Deterministic>
+        <NoWarn>$(NoWarn),SA0001,SA1503;AD0001</NoWarn>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+
+    <PropertyGroup Label="Packages dependency versions">
+
+        <!--AutoFac-->
+        <AutoFac_Version>8.1.1</AutoFac_Version>
+
+        <!--Microsoft Extensions-->
+        <MicrosoftExtensionsConfiguration_Version>9.0.1</MicrosoftExtensionsConfiguration_Version>
+        <MicrosoftExtensionsConfigurationBinder_Version>9.0.1</MicrosoftExtensionsConfigurationBinder_Version>
+        <MicrosoftExtensionsConfigurationEnvironmentVariables_Version>9.0.1</MicrosoftExtensionsConfigurationEnvironmentVariables_Version>
+        <MicrosoftExtensionsConfigurationJson_Version>9.0.1</MicrosoftExtensionsConfigurationJson_Version>
+        <MicrosoftExtensionsConfigurationAbstractions_Version>9.0.1</MicrosoftExtensionsConfigurationAbstractions_Version>
+        <MicrosoftExtensionsConfigurationUserSecrets_Version>9.0.1</MicrosoftExtensionsConfigurationUserSecrets_Version>
+        <MicrosoftExtensionsObjectPool_Version>9.0.1</MicrosoftExtensionsObjectPool_Version>
+
+        <!--Serilog-->
+        <Serilog_Version>4.3.0</Serilog_Version>
+        <SerilogExtensionsLogging_Version>8.0.0</SerilogExtensionsLogging_Version>
+        <SerilogSettingsConfiguration_Version>8.0.4</SerilogSettingsConfiguration_Version>
+        <SerilogSinkConsole_Version>6.0.0</SerilogSinkConsole_Version>
+
+        <!--BouncyCastle-->
+        <BouncyCastleNetCore_Version>2.4.0</BouncyCastleNetCore_Version>
+
+        <!--Newtonsoft.Json-->
+        <NewtonsoftJson_Version>13.0.3</NewtonsoftJson_Version>
+
+        <!--EntityFrameworkCore-->
+        <MicrosoftEntityFrameworkCore_Version>9.0.1</MicrosoftEntityFrameworkCore_Version>
+        <MicrosoftEntityFrameworkCoreRelational_Version>9.0.1</MicrosoftEntityFrameworkCoreRelational_Version>
+        <MicrosoftEntityFrameworkCoreSqlite_Version>9.0.1</MicrosoftEntityFrameworkCoreSqlite_Version>
+        <MicrosoftEntityFrameworkCoreInMemory_Version>9.0.1</MicrosoftEntityFrameworkCoreInMemory_Version>
+        <PomeloMysql_Version>9.0.0</PomeloMysql_Version>
+
+        <!--Dapper-->
+        <Dapper_Version>2.1.35</Dapper_Version>
+
+        <!--System-->
+        <SystemCollections_Version>4.3.0</SystemCollections_Version>
+        <SystemCollectionsImmutable_Version>9.0.0</SystemCollectionsImmutable_Version>
+
+
+    </PropertyGroup>
+
+</Project>

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spells>
+<!-- Basic Moves - Implementacao Completa PokeDashPota -->
+    <instant group="attack" name="tackle" words="##m1" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/normal/tackle.lua" />
+    <instant group="attack" name="scratch" words="##m2" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/normal/scratch.lua" />
+    <instant group="attack" name="ember" words="##m3" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/fire/ember.lua" />
+    <instant group="attack" name="bubble" words="##m4" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/water/bubble.lua" />
+    <instant group="attack" name="vine whip" words="##m5" aggressive="1" direction="1" blockwalls="1" needlearn="1" script="moves/grass/vine_whip.lua" />
+    <instant group="attack" name="thunder shock" words="##m6" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/electric/thunder_shock.lua" />
+    <instant group="attack" name="fireball" words="##m7" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/fire/fireball.lua" />
+    <instant group="attack" name="water gun" words="##m8" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/water/water_gun.lua" />
+
+<!-- Advanced Moves - Seguindo PokeDashPota exato -->
+      <instant group="attack" name="inferno" words="##m9" aggressive="1" direction="1" blockwalls="1" needlearn="1" script="moves/fire/inferno.lua" />
+      <instant group="attack" name="flamethrower" words="##m10" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/fire/flamethrower.lua" />
+      <instant group="attack" name="psyusion" words="##m11" aggressive="1" direction="0" blockwalls="1" needlearn="1" script="moves/psychic/psyusion.lua" />
+      <instant group="attack" name="leaf storm" words="##m12" aggressive="1" direction="0" blockwalls="1" needlearn="1" script="moves/grass/leaf_storm.lua" />
+      <instant group="attack" name="electric storm" words="##m13" aggressive="1" direction="0" blockwalls="1" needlearn="1" script="moves/electric/electric_storm.lua" />
+
+       <instant group="attack" name="flame storm" words="##m16" aggressive="1" direction="1" blockwalls="1" needlearn="1" script="moves/fire/flame_storm.lua" />
+       <instant group="attack" name="ice storm" words="##m17" aggressive="1" direction="1" blockwalls="1" needlearn="1" script="moves/ice/ice_storm.lua" />
+       <instant group="attack" name="falling rocks" words="##m18" aggressive="1" direction="1" blockwalls="1" needlearn="1" script="moves/rock/falling_rocks.lua" />
+       <instant group="attack" name="draco meteor" words="##m19" aggressive="1" direction="1" blockwalls="1" needlearn="1" script="moves/dragon/draco_meteor.lua" />
+       <instant group="attack" name="aurora beam" words="##m20" aggressive="1" direction="1" blockwalls="1" needlearn="1" script="moves/ice/aurora_beam.lua" />
+       <instant group="attack" name="hyper beam" words="##m21" aggressive="1" direction="1" blockwalls="1" needlearn="1" script="moves/normal/hyper_beam.lua" />
+       <instant group="attack" name="vine whip" words="##m22" aggressive="1" direction="1" blockwalls="1" needlearn="1" script="moves/grass/vine_whip.lua" />
+
+       <instant group="attack" name="poison gas" words="##m24" aggressive="1" direction="1" blockwalls="1" needlearn="1" script="moves/poison/poison_gas.lua" />
+       <instant group="attack" name="confusion" words="##m25" aggressive="1" direction="1" blockwalls="1" needlearn="1" script="moves/psychic/confusion.lua" />
+
+       <instant group="attack" name="sand attack" words="##m27" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/ground/sand_attack.lua" />
+       <instant group="attack" name="bulldoze" words="##m28" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/ground/bulldoze.lua" />
+       <instant group="attack" name="flamethrower" words="##m29" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/fire/flamethrower.lua" />
+       <instant group="attack" name="fire blast" words="##m30" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/fire/fire_blast.lua" />
+       <instant group="attack" name="hydro cannon" words="##m31" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/water/hydro_cannon.lua" />
+       <instant group="attack" name="wing attack" words="##m32" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/flying/wing_attack.lua" />
+       <instant group="attack" name="earth power" words="##m33" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/ground/earth_power.lua" />
+       <instant group="attack" name="assurance" words="##m34" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/dark/assurance.lua" />
+       <instant group="attack" name="dark wave" words="##m35" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/dark/dark_wave.lua" />
+       <instant group="attack" name="surf" words="##m36" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/water/surf.lua" />
+       <instant group="attack" name="muddy water" words="##m37" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/water/muddy_water.lua" />
+
+       <instant group="attack" name="frost power" words="##m40" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/ice/frost_power.lua" />
+       <instant group="attack" name="rock slide" words="##m41" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/rock/rock_slide.lua" />
+       <instant group="attack" name="metal sound" words="##m42" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/steel/metal_sound.lua" />
+       <instant group="attack" name="iron spiner" words="##m43" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/steel/iron_spiner.lua" />
+       <instant group="attack" name="thunder" words="##m44" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/electric/thunder.lua" />
+       <instant group="attack" name="thunder wave" words="##m45" aggressive="1" direction="0" blockwalls="1" needlearn="1" script="moves/electric/thunder_wave.lua" />
+       <instant group="attack" name="gust" words="##m46" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/flying/gust.lua" />
+       <instant group="attack" name="air cutter" words="##m47" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/flying/air_cutter.lua" />
+       <instant group="attack" name="signal beam" words="##m48" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/bug/signal_beam.lua" />
+       <instant group="attack" name="poison bomb" words="##m49" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/poison/poison_bomb.lua" />
+       <instant group="attack" name="acid" words="##m50" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/poison/acid.lua" />
+       <instant group="attack" name="sludge wave" words="##m51" aggressive="1" direction="0" blockwalls="0" needlearn="1" script="moves/poison/sludge_wave.lua" />
+
+        <instant group="attack" name="rock throw" words="##m54" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/rock/rock_throw.lua" />
+        <instant group="attack" name="sleep powder" words="##m55" aggressive="1" direction="0" blockwalls="0" needtarget="0" needlearn="1" script="moves/grass/sleep_powder.lua" />
+
+        <instant group="attack" name="night shade" words="##m57" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/ghost/night_shade.lua" />
+        <instant group="attack" name="thunder shock" words="##m58" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/electric/thunder_shock.lua" />
+        <instant group="attack" name="bubble" words="##m59" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/water/bubble.lua" />
+        <instant group="attack" name="shadow ball" words="##m60" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/ghost/shadow_ball.lua" />
+        <instant group="attack" name="shadow punch" words="##m61" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/ghost/shadow_punch.lua" />
+        <instant group="attack" name="ice shard" words="##m62" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/ice/ice_shard.lua" />
+        <instant group="attack" name="triple punch" words="##m63" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/fighting/triple_punch.lua" />
+        <instant group="attack" name="fireball" words="##m64" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/fire/fireball.lua" />
+        <instant group="attack" name="sucker punch" words="##m65" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/dark/sucker_punch.lua" />
+        <instant group="attack" name="dragon breath" words="##m66" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/dragon/dragon_breath.lua" />
+        <instant group="attack" name="thunder bolt" words="##m67" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/electric/thunder_bolt.lua" />
+
+        <instant group="attack" name="razor leaf" words="##m70" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/grass/razor_leaf.lua" />
+        <instant group="attack" name="water gun" words="##m71" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/water/water_gun.lua" />
+        <instant group="attack" name="arm thrust" words="##m72" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/fighting/arm_thrust.lua" />
+        <instant group="attack" name="drill peck" words="##m73" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/flying/drill_peck.lua" />
+        <instant group="attack" name="quick attack" words="##m74" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/normal/quick_attack.lua" />
+        <instant group="attack" name="double slap" words="##m75" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/normal/double_slap.lua" />
+        <instant group="attack" name="sing" words="##m76" aggressive="1" direction="0" blockwalls="0" needtarget="0" needlearn="1" script="moves/normal/sing.lua" />
+        <instant group="attack" name="fast attack" words="##m77" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/normal/fastattack.lua" />
+        <instant group="attack" name="iron tail" words="##m78" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/steel/irontail.lua" />
+
+        <instant group="attack" name="headbutt" words="##m80" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/normal/headbutt.lua" />
+        <instant group="attack" name="leech seed" words="##m81" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/grass/leech_seed.lua" />
+        <instant group="attack" name="bug bite" words="##m82" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/bug/bug_bite.lua" />
+        <instant group="attack" name="psybeam" words="##m83" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/psychic/psybeam.lua" />
+        <instant group="attack" name="ember" words="##m84" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/fire/ember.lua" />
+        <instant group="attack" name="scratch" words="##m85" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/normal/scratch.lua" />
+        <instant group="attack" name="fire fang" words="##m86" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/fire/fire_fang.lua" />
+        <instant group="attack" name="magma storm" words="##m87" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/fire/magma_storm.lua" />
+        <instant group="attack" name="string shot" words="##m88" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/bug/string_shot.lua" />
+        <instant group="attack" name="horn attack" words="##m89" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/normal/horn_attack.lua" />
+        <instant group="attack" name="poison sting" words="##m90" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/poison/poison_sting.lua" />
+        <instant group="attack" name="bite" words="##m91" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/dark/bite.lua" />
+        <instant group="attack" name="super fang" words="##m92" aggressive="1" direction="0" blockwalls="0" needtarget="1" needlearn="1" script="moves/normal/super_fang.lua" />
+
+	<instant group="attack" name="passive fire" words="##m93" aggressive="1" direction="0" blockwalls="0" needtarget="0" needlearn="1" script="passives/fire/passive_fire.lua" />
+	<instant group="attack" name="passive water" words="##m94" aggressive="1" direction="0" blockwalls="0" needtarget="0" needlearn="1" script="passives/water/passive_water.lua" />
+	<instant group="attack" name="passive grass" words="##m95" aggressive="1" direction="0" blockwalls="0" needtarget="0" needlearn="1" script="passives/grass/passive_grass.lua" />
+	<instant group="attack" name="passive electric" words="##m96" aggressive="1" direction="0" blockwalls="0" needtarget="0" needlearn="1" script="passives/electric/passive_electric.lua" />
+	<instant group="attack" name="passive ice" words="##m97" aggressive="1" direction="0" blockwalls="0" needtarget="0" needlearn="1" script="passives/ice/passive_ice.lua" />
+
+</spells>

@@ -1,0 +1,85 @@
+﻿namespace PoriginsServer.Networking.Packets.Outgoing;
+
+public enum GameOutgoingPacketType : byte
+{
+    NoType = 0x00,
+    Ping = 0x1D,
+    SelfAppear = 0x17,// 0x0A, old
+    PlayerModes = 0xA7,
+    Disconnect = 0x14,
+    AddUnknownCreature = 0x61,
+    AddKnownCreature = 0x62,
+    CreatureTurn = 0x63,
+    MapDescription = 0x64,
+    MapSliceNorth = 0x65,
+    MapSliceEast = 0x66,
+    MapSliceSouth = 0x67,
+    MapSliceWest = 0x68,
+    TileUpdate = 0x69,
+    AddAtStackPos = 0x6A,
+    TransformThing = 0x6B,
+    RemoveAtStackPos = 0x6C,
+    CreatureMoved = 0x6D,
+    ContainerOpen = 0x6E,
+    ContainerClose = 0x6F,
+    ContainerAddItem = 0x70,
+    ContainerUpdateItem = 0x71,
+    ContainerRemoveItem = 0x72,
+    InventoryItem = 0x78,
+    InventoryEmpty = 0x79,
+    OpenShop = 0x7A,
+    SaleItemList = 0x7B,
+    CloseShop = 0x7C,
+    TradeRequest = 0x7D,
+    AcknowlegdeTradeRequest = 0x7E,
+    TradeClose = 0x7F,
+    WorldLight = 0x82,
+    MagicEffect = 0x83,
+    AnimatedText = 0x84,
+    DistanceShootEffect = 0x85,
+    PlayerWalkCancel = 0xB5,
+    CreatureLight = 0x8D,
+    CreatureHealth = 0x8C,
+    CreatureOutfit = 0x8E,
+    CreatureSkull = 0x90,
+    CreatureEmblem = 0x91,
+    CreatureWalkThrough = 0x92,
+    PlayerStatus = 0xA0,
+    PlayerSkills = 0xA1,
+    PlayerConditions = 0xA2,
+    CreatureSpeech = 0xAA,
+    CancelTarget = 0xA3,
+    TextMessage = 0xB4,
+    FloorChangeUp = 0xBE,
+    FloorChangeDown = 0xBF,
+    OutfitWindow = 0xC8,
+    ReLoginWindow = 0x28,
+    ChangeSpeed = 0x8F,
+    OpenChannel = 0xAC,
+    OpenPrivateChannel = 0xAD,
+    SendPrivateMessage = 0xAA,
+    ChannelList = 0xAB,
+    CloseChannel = 0xB3,
+    AddVip = 0xD2,
+    OnlineStatusVip = 0xD3,
+    OfflineStatusVip = 0xD4,
+    TextWindow = 0x96,
+    DailyRewardWindow = 0xE4, // Daily reward window
+    // Market packets for protocol 1098 (following otclient-cpp protocol.lua opcodes)
+    MarketEnter = 0xF6, // 246 - GameServerMarketEnter
+    MarketLeave = 0xF7, // 247 - GameServerMarketLeave  
+    MarketDetail = 0xF8, // 248 - GameServerMarketDetail
+    MarketBrowse = 0xF9, // 249 - GameServerMarketBrowse
+    // Supply Stash packet for protocol 1098 (following otclient-cpp protocolcodes.h)
+    SupplyStash = 0x29, // 41 - GameServerSupplyStash
+    
+    // Bestiary system (based on Canary implementation)
+    BestiaryCharms = 0xD8, // 216 - Send bestiary charms
+    BestiaryEntryChanged = 0xD9, // 217 - Bestiary entry changed notification
+    
+    // Ciclopedia system (based on Canary implementation)  
+    CiclopediaCharacterInfo = 0xDA, // 218 - Ciclopedia character information
+    
+    NetworkPing = 0x40,
+    PingBack = 0x1E
+}

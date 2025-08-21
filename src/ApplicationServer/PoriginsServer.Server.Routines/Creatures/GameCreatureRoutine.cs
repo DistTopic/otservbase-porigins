@@ -1,0 +1,83 @@
+﻿using Domain.Common.Contracts.Creatures;
+using Domain.Common.Contracts.Services;
+using Domain.World.Models.Spawns;
+using PoriginsServer.Server.Commands.Player;
+using PoriginsServer.Server.Common.Contracts;
+using PoriginsServer.Server.Routines.Creatures.Monster;
+using PoriginsServer.Server.Routines.Creatures.Npc;
+using PoriginsServer.Server.Routines.Creatures.Player;
+using PoriginsServer.Server.Tasks;
+
+namespace PoriginsServer.Server.Routines.Creatures;
+
+public class GameCreatureRoutine
+{
+    private const ushort EVENT_CHECK_CREATURE_INTERVAL = 1000;
+    private readonly IGameServer _game;
+    private readonly PlayerLogOutCommand _playerLogOutCommand;
+    private readonly PlayerStatusRoutine _playerStatusRoutine;
+    private readonly SpawnManager _spawnManager;
+    private readonly ISummonService _summonService;
+
+    public GameCreatureRoutine(
+        IGameServer game,
+        SpawnManager spawnManager,
+        PlayerLogOutCommand playerLogOutCommand,
+        ISummonService summonService, PlayerStatusRoutine playerStatusRoutine)
+    {
+        _game = game;
+        _spawnManager = spawnManager;
+        _playerLogOutCommand = playerLogOutCommand;
+        _summonService = summonService;
+        _playerStatusRoutine = playerStatusRoutine;
+    }
+
+    public void StartChecking()
+    {
+        foreach (var creature in _game.CreatureManager.GetCreatures())
+        {
+            if (creature is null or ICombatActor { IsDead: true }) continue;
+            if (!creature.IsThinking()) continue;
+
+            creature.Think(EVENT_CHECK_CREATURE_INTERVAL);
+
+            CheckPlayer(creature);
+            CheckCreature(creature);
+            CheckMonster(creature);
+            CheckNpc(creature);
+
+            RespawnRoutine.Execute(_spawnManager);
+        }
+
+        _game.Scheduler.AddEvent(new SchedulerEvent(EVENT_CHECK_CREATURE_INTERVAL, StartChecking));
+    }
+
+    private static void CheckCreature(ICreature creature)
+    {
+        if (creature is ICombatActor combatActor) CreatureConditionRoutine.Execute(combatActor);
+    }
+
+    private static void CheckNpc(ICreature creature)
+    {
+        if (creature is INpc npc) NpcRoutine.Execute(npc);
+    }
+
+    private void CheckMonster(ICreature creature)
+    {
+        if (creature is not IMonster monster) return;
+
+        CreatureDefenseRoutine.Execute(monster, _game);
+        MonsterStateRoutine.Execute(monster, _summonService);
+        MonsterYellRoutine.Execute(monster);
+    }
+
+    private void CheckPlayer(ICreature creature)
+    {
+        if (creature is not IPlayer player) return;
+
+        PlayerPingRoutine.Execute(player, _playerLogOutCommand, _game);
+        PlayerRecoveryRoutine.Execute(player);
+        PlayerSkullRoutine.Execute(player);
+        _playerStatusRoutine.Execute(player);
+    }
+}

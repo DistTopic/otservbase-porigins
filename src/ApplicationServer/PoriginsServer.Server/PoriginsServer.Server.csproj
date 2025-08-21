@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <Platforms>AnyCPU;x64</Platforms>
+        <IsPublishable>false</IsPublishable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Remove="Items\**"/>
+        <EmbeddedResource Remove="Items\**"/>
+        <None Remove="Items\**"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BouncyCastle.NetCore" Version="2.2.1"/>
+        <PackageReference Include="Serilog" Version="4.3.0"/>
+
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Core\Domain\Domain.csproj" />
+        <ProjectReference Include="..\..\NetworkingServer\PoriginsServer.Networking.Packets\PoriginsServer.Networking.Packets.csproj"/>
+        <ProjectReference Include="..\PoriginsServer.Server.Helpers\PoriginsServer.Server.Helpers.csproj"/>
+    </ItemGroup>
+
+</Project>

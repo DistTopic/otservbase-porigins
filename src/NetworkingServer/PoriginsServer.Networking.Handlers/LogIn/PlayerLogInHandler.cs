@@ -1,0 +1,213 @@
+﻿using System.Threading.Tasks;
+using PoriginsServer.Data.Entities;
+using PoriginsServer.Data.Interfaces;
+using Domain.Common.Results;
+using PoriginsServer.Networking.Packets.Incoming;
+using PoriginsServer.Networking.Packets.Outgoing;
+using PoriginsServer.Networking.Packets.Outgoing.Custom;
+using PoriginsServer.Networking.Packets.Outgoing.Login;
+using PoriginsServer.Server.Commands.Player;
+using PoriginsServer.Server.Commands.WaitingInLine;
+using PoriginsServer.Server.Common.Contracts;
+using PoriginsServer.Server.Common.Contracts.Network;
+using PoriginsServer.Server.Common.Enums;
+using PoriginsServer.Server.Configurations;
+using PoriginsServer.Server.Tasks;
+using OperatingSystem = PoriginsServer.Server.Common.Enums.OperatingSystem;
+
+namespace PoriginsServer.Networking.Handlers.LogIn;
+
+public class PlayerLogInHandler : PacketHandler
+{
+    private readonly IAccountRepository _accountRepository;
+    private readonly ClientConfiguration _clientConfiguration;
+    private readonly IGameServer _game;
+    private readonly IIpBansRepository _ipBansRepository;
+    private readonly PlayerLogInCommand _playerLogInCommand;
+    private readonly PlayerLogOutCommand _playerLogOutCommand;
+    private readonly ServerConfiguration _serverConfiguration;
+    private readonly IWaitingQueueManager _waitingQueueManager;
+
+    public PlayerLogInHandler(IAccountRepository repositoryNeo,
+        IGameServer game, ServerConfiguration serverConfiguration, PlayerLogInCommand playerLogInCommand,
+        PlayerLogOutCommand playerLogOutCommand, ClientConfiguration clientConfiguration,
+        IIpBansRepository ipBansRepository, IWaitingQueueManager waitingQueueManager)
+    {
+        _accountRepository = repositoryNeo;
+        _game = game;
+        _serverConfiguration = serverConfiguration;
+        _playerLogInCommand = playerLogInCommand;
+        _playerLogOutCommand = playerLogOutCommand;
+        _clientConfiguration = clientConfiguration;
+        _ipBansRepository = ipBansRepository;
+        _waitingQueueManager = waitingQueueManager;
+    }
+
+    public override async void HandleMessage(IReadOnlyNetworkMessage message, IConnection connection)
+    {
+        if (_game.State == GameState.Stopped) connection.Close();
+
+        var packet = new PlayerLogInPacket(message);
+
+        connection.SetXtea(packet.Xtea);
+
+        //todo linux os
+
+        if (!Verify(connection, packet)) return;
+
+        var existBan = await _ipBansRepository.ExistBan(connection.Ip.Split(":")[0]);
+
+        if (existBan is not null)
+        {
+            Disconnect(connection,
+                $"Your IP address {existBan.Ip} has been banished until {existBan.ExpiresAt.ToString("MM/dd/yyyy")}.\nReason: {existBan.Reason}");
+            return;
+        }
+
+        async void TryConnect()
+        {
+            await Connect(connection, packet);
+        }
+
+        _game.Dispatcher.AddEvent(new Event(TryConnect));
+    }
+
+    private async Task Connect(IConnection connection, PlayerLogInPacket packet)
+    {
+        var playerOnline = await _accountRepository.GetOnlinePlayer(packet.Account);
+
+        if (ValidateOnlineStatus(connection, playerOnline, packet).Failed) return;
+
+        var playerRecord =
+            await _accountRepository.GetPlayer(packet.Account, packet.Password, packet.CharacterName,
+                includeKillsLastMonth: true);
+
+        if (playerRecord is null)
+        {
+            Disconnect(connection, "Account name or password is not correct.");
+            return;
+        }
+
+        if (playerRecord.Account.BanishedAt is not null)
+        {
+            Disconnect(connection, "Your account is banned.");
+            return;
+        }
+
+        if (!_waitingQueueManager.CanLogin(playerRecord, out var currentSlot))
+        {
+            var retryTime = _waitingQueueManager.GetTime(currentSlot);
+            var message = $"There are too many players online.\nYour are at place {currentSlot} on waiting list.";
+
+            var waitingInLinePacket = new WaitingInLinePacket(message, retryTime);
+            connection.Send(waitingInLinePacket);
+            connection.Close();
+            return;
+        }
+
+        connection.OtcV8Version = packet.OtcV8Version;
+        if (packet.OtcV8Version > 0 || packet.OperatingSystem >= OperatingSystem.OtcLinux)
+        {
+            if (packet.OtcV8Version > 0)
+                connection.Send(new FeaturesPacket
+                {
+                    GameEnvironmentEffect = _clientConfiguration.OtcV8.GameEnvironmentEffect,
+                    GameExtendedOpcode = _clientConfiguration.OtcV8.GameExtendedOpcode,
+                    GameExtendedClientPing = _clientConfiguration.OtcV8.GameExtendedClientPing,
+                    GameItemTooltip = _clientConfiguration.OtcV8.GameItemTooltip,
+                    GameVipGroups = true // Always enable VIP Groups feature
+                });
+            connection.Send(new OpcodeMessagePacket());
+        }
+
+        _game.Dispatcher.AddEvent(new Event(() =>
+        {
+            var result = _playerLogInCommand.Execute(playerRecord, connection);
+            if (result.Failed) Disconnect(connection, TextMessageOutgoingParser.Parse(result.Reason));
+        }));
+    }
+
+    private Result ValidateOnlineStatus(IConnection connection, PlayerEntity playerOnline,
+        PlayerLogInPacket packet)
+    {
+        if (playerOnline is null) return Result.Success;
+
+        _game.CreatureManager.TryGetLoggedPlayer((uint)playerOnline.Id, out var player);
+
+        // CRITICAL: Always force logout any existing player instance before allowing new login
+        // This prevents player duplication regardless of character name matching
+        if (player != null)
+        {
+            
+            // Force logout the existing player instance
+            _playerLogOutCommand.Execute(player, true);
+            
+            // Additional safety: try to remove from creature manager
+            _game.CreatureManager.RemoveCreature(player);
+            
+        }
+
+        // Allow multiple characters only if account permits
+        if (playerOnline.Account.AllowManyOnline && player?.Name != packet.CharacterName) 
+        {
+            return Result.Success;
+        }
+
+        // For same character name, we already handled logout above
+        if (player?.Name == packet.CharacterName)
+        {
+            return Result.Success;
+        }
+
+        // If different character and account doesn't allow multiple, deny
+        if (player != null && player.Name != packet.CharacterName)
+        {
+            Disconnect(connection, "You may only login with one character of your account at the same time.");
+            return Result.NotPossible;
+        }
+
+        return Result.Success;
+    }
+
+    private bool Verify(IConnection connection, PlayerLogInPacket packet)
+    {
+        if (packet.ChallengeTimeStamp != connection.TimeStamp || packet.ChallengeNumber != connection.RandomNumber)
+        {
+            Disconnect(connection, "Login challenge is not valid.");
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(packet.Account))
+        {
+            Disconnect(connection, "You must enter your account name.");
+            return false;
+        }
+
+        if (_serverConfiguration.Version != packet.Version)
+        {
+            Disconnect(connection, $"Only clients with protocol {_serverConfiguration.Version} allowed!");
+            return false;
+        }
+
+        switch (_game.State)
+        {
+            case GameState.Opening:
+                Disconnect(connection, "Gameworld is starting up. Please wait.");
+                return false;
+            case GameState.Maintaining:
+                Disconnect(connection, "Gameworld is under maintenance. Please re-connect in a while.");
+                return false;
+            case GameState.Closed:
+                Disconnect(connection, "Server is currently closed.\nPlease try again later.");
+                return false;
+        }
+
+        return true;
+    }
+
+    private static void Disconnect(IConnection connection, string message)
+    {
+        connection.Send(new GameServerDisconnectPacket(message));
+        connection.Close();
+    }
+}

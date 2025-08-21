@@ -1,0 +1,58 @@
+﻿using Domain.Common.Contracts.Creatures;
+using Domain.Common.Contracts.Items;
+using Domain.Common.Contracts.Items.Types.Body;
+using Domain.Common.Helpers;
+using Domain.Common.Item;
+using Domain.Common.Location.Structs;
+using Domain.Creatures.Player.Inventory;
+using Domain.Items.Bases;
+
+namespace Domain.Items.Items;
+
+public class BodyDefenseEquipment : Equipment, IBodyEquipmentEquipment
+{
+    public BodyDefenseEquipment(IItemType itemType, Location location)
+        : base(itemType, location)
+    {
+    }
+
+    protected override string PartialInspectionText
+    {
+        get
+        {
+            if (Armor > 0) return $"Arm: {Armor}";
+            return Defense > 0 ? $"Def: {Defense}" : string.Empty;
+        }
+    }
+
+    public new ushort Defense => base.Defense > 0
+        ? base.Defense
+        : Armor;
+
+    public bool Pickupable => true;
+
+    public Slot Slot => Metadata.WeaponType == WeaponType.Shield ? Slot.Right : Metadata.BodyPosition;
+
+    public override bool CanBeDressed(IPlayer player)
+    {
+        var hasRequiredVocation = Guard.IsNullOrEmpty(Vocations);
+        var hasMinimumLevel = MinLevel == 0;
+
+        if (Vocations is not null)
+            foreach (var vocation in Vocations)
+                if (vocation == player.VocationType && player.Level >= MinLevel)
+                    hasRequiredVocation = true;
+
+        if (player.Level >= MinLevel) hasMinimumLevel = true;
+        return hasRequiredVocation && hasMinimumLevel;
+    }
+
+    public virtual void OnMoved(IThing to)
+    {
+    }
+
+    public static bool IsApplicable(IItemType type)
+    {
+        return type?.Group is ItemGroup.BodyDefenseEquipment;
+    }
+}

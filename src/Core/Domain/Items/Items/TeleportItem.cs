@@ -1,0 +1,37 @@
+﻿using Domain.Common.Contracts.Creatures;
+using Domain.Common.Contracts.Items;
+using Domain.Common.Item;
+using Domain.Common.Location.Structs;
+using Domain.Items.Bases;
+
+namespace Domain.Items.Items;
+
+public class TeleportItem : BaseItem
+{
+    public TeleportItem(IItemType metadata, Location location) : base(metadata, location)
+    {
+    }
+
+    private Location Destination =>
+        Attributes.TryGetValue(ItemAttribute.TeleportDestination, out var destination) &&
+        destination is Location destLocation
+            ? destLocation
+            : Location.Zero;
+
+    public bool HasDestination => Destination != Location.Zero;
+
+    public bool Teleport(IWalkableCreature player)
+    {
+        if (!HasDestination) return false;
+        player.TeleportTo(Destination);
+        return true;
+    }
+
+    public static bool IsApplicable(IItemType type)
+    {
+        return type
+            .Attributes
+            .GetAttribute(ItemTypeAttribute.Type)
+            ?.Equals("teleport", StringComparison.InvariantCultureIgnoreCase) ?? false;
+    }
+}

@@ -1,0 +1,93 @@
+﻿using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using PoriginsServer.Data.Interfaces;
+using Domain.Common.Contracts.Creatures;
+using Domain.Depot;
+using PoriginsServer.Server.Common.Contracts;
+using PoriginsServer.Server.Common.Contracts.Scripts;
+using PoriginsServer.Server.Configurations;
+using Serilog;
+
+namespace PoriginsServer.Server.Routines.Persistence;
+
+public class PlayerPersistenceRoutine
+{
+    private readonly DepotManager _depotManager;
+    private readonly IGameServer _gameServer;
+    private readonly ILogger _logger;
+    private readonly IPlayerDepotItemRepository _playerDepotItemRepository;
+    private readonly IPlayerRepository _playerRepository;
+    private readonly IScriptManager _scriptManager;
+    private readonly ServerConfiguration _serverConfiguration;
+    private readonly Stopwatch _stopwatch = new();
+
+    private int _saveInterval;
+
+    public PlayerPersistenceRoutine(
+        IGameServer gameServer,
+        IPlayerRepository playerRepository,
+        ILogger logger,
+        IPlayerDepotItemRepository playerDepotItemRepository,
+        IScriptManager scriptManager,
+        ServerConfiguration serverConfiguration,
+        DepotManager depotManager)
+    {
+        _gameServer = gameServer;
+        _playerRepository = playerRepository;
+        _logger = logger;
+        _playerDepotItemRepository = playerDepotItemRepository;
+        _scriptManager = scriptManager;
+        _serverConfiguration = serverConfiguration;
+        _depotManager = depotManager;
+    }
+
+    public void Start(CancellationToken token)
+    {
+        _saveInterval = (int)(_serverConfiguration?.Save?.Players ?? (uint)_saveInterval);
+        _saveInterval = (_saveInterval == 0 ? 3600 : _saveInterval) * 1000;
+        Task.Factory.StartNew(async () =>
+        {
+            while (!token.IsCancellationRequested)
+            {
+                _gameServer.PersistenceDispatcher.AddEvent(async () => await SavePlayers());
+                await Task.Delay(_saveInterval, token);
+            }
+        }, token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+    }
+
+    public async Task SavePlayers()
+    {
+        var players = _gameServer.CreatureManager.GetAllLoggedPlayers().ToList();
+
+        if (players.Count != 0)
+        {
+            _logger.Information("Saving {NumPlayers} players...", players.Count);
+            _stopwatch.Restart();
+
+            await _playerRepository.UpdatePlayers(players);
+
+            await SaveDepots(players);
+
+            _logger.Information("{NumPlayers} players saved in {Elapsed} ms", players.Count,
+                _stopwatch.ElapsedMilliseconds);
+        }
+
+        _scriptManager.GlobalEvents.ExecuteSave();
+    }
+
+    private async Task SaveDepots(List<IPlayer> players)
+    {
+        var depotSaveTasks = new List<Task>();
+
+        foreach (var player in players)
+        {
+            if (!_depotManager.Get(player.Id, out var depot)) continue;
+            depotSaveTasks.Add(_playerDepotItemRepository.Save(player, depot));
+        }
+
+        await Task.WhenAll(depotSaveTasks);
+    }
+}

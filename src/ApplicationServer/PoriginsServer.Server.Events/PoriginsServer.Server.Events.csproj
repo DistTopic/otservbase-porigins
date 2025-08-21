@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <PackageReference Include="Serilog" Version="4.3.0"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Core\Domain\Domain.csproj" />
+        <ProjectReference Include="..\..\Database\PoriginsServer.Data.InMemory.DataStores\PoriginsServer.Data.InMemory.DataStores.csproj"/>
+        <ProjectReference Include="..\..\NetworkingServer\PoriginsServer.Networking.Packets\PoriginsServer.Networking.Packets.csproj"/>
+        <ProjectReference Include="..\..\ApplicationServer\PoriginsServer.Server\PoriginsServer.Server.csproj"/>
+        <ProjectReference Include="..\..\NetworkingServer\PoriginsServer.Networking\PoriginsServer.Networking.csproj"/>
+        <ProjectReference Include="..\PoriginsServer.Server.Contracts\PoriginsServer.Server.Common.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Folder Include="Application\Creature\"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Remove="EventAggregator.cs"/>
+    </ItemGroup>
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <Platforms>AnyCPU;x64</Platforms>
+        <IsPublishable>false</IsPublishable>
+    </PropertyGroup>
+
+</Project>

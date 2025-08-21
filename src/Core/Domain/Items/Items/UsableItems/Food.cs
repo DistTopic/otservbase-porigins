@@ -1,0 +1,40 @@
+﻿using Domain.Common.Contracts.Creatures;
+using Domain.Common.Contracts.Items;
+using Domain.Common.Contracts.Items.Types.Usable;
+using Domain.Common.Item;
+using Domain.Common.Location.Structs;
+using Domain.Items.Items.Cumulatives;
+
+namespace Domain.Items.Items.UsableItems;
+
+public class Food : Cumulative, IConsumable
+{
+    public Food(IItemType type, Location location, IDictionary<ItemTypeAttribute, IConvertible> attributes) : base(type,
+        location, attributes)
+    {
+    }
+
+    public Food(IItemType type, Location location, byte amount) : base(type,
+        location, amount)
+    {
+    }
+
+    public ushort Duration => Metadata.Attributes.GetAttribute<ushort>(ItemTypeAttribute.Duration);
+
+    public int CooldownTime => 0;
+
+    public void Use(IPlayer usedBy, ICreature creature)
+    {
+        if (creature is not IPlayer player) return;
+
+        if (!player.Feed(this)) return;
+
+        Reduce();
+        IConsumable.RaiseOnUsed(usedBy, creature, this);
+    }
+
+    public static bool IsApplicable(IItemType type)
+    {
+        return type.Group is ItemGroup.Food;
+    }
+}

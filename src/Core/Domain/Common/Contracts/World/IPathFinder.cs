@@ -1,0 +1,27 @@
+﻿using Domain.Common.Contracts.Creatures;
+using Domain.Common.Contracts.World.Tiles;
+using Domain.Common.Location;
+using Domain.Common.Location.Structs;
+
+namespace Domain.Common.Contracts.World;
+
+public interface IPathFinder
+{
+    IMap Map { get; set; }
+
+    (bool Found, Direction[] Directions) Find(Location.Structs.Location startPosition,
+        Location.Structs.Location targetPosition,
+        FindPathParams fpp);
+
+    (bool Found, Direction[] Directions) Find(ICreature creature, Location.Structs.Location target,
+        FindPathParams findPathParams,
+        ITileEnterRule tileEnterRule);
+
+    (bool Found, Direction[] Directions) Find(ICreature creature, Location.Structs.Location target,
+        ITileEnterRule tileEnterRule);
+
+    Direction FindRandomStep(ICreature creature, ITileEnterRule rule);
+
+    Direction FindRandomStep(ICreature creature, ITileEnterRule rule, Location.Structs.Location origin,
+        int maxStepsFromOrigin = 1);
+}

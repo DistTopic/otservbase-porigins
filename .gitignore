@@ -1,0 +1,97 @@
+*.swp
+*.*~
+project.lock.json
+.DS_Store
+*.pyc
+nupkg/
+
+# Configuration files with sensitive data
+appsettings.json
+appsettings.*.json
+
+# Database files and backups
+*.db
+*.db-shm
+*.db-wal
+*.sql
+*.backup
+
+# Logs and temporary files
+logs/
+*.log
+*.tmp
+
+# Visual Studio Code
+.vscode/
+!data/.vscode/
+
+# Rider
+.idea
+
+# User-specific files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+build/
+bld/
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+msbuild.log
+msbuild.err
+msbuild.wrn
+
+# Visual Studio 2015
+.vs/
+
+# World and server files
+/data/world/rookgaard.otbm
+/data/world/rookgaard-spawn.xml
+/data/world/rookgaard-spawn.json
+/data/world/realmap.otbm
+/data/world/realmap-spawn.xml
+/data/world/realmap-spawn.json
+
+# Executables
+*.exe
+*.dll
+
+# Database directories
+dbs/
+
+# Development tools
+.c4s/*
+c4/*.puml
+c4/*.html
+c4/*.js
+c4/icon.png
+node_modules/
+
+# Launch settings (may contain sensitive data)
+/tests/NeoServer.Game.Tests/Properties/launchSettings.json
+/tests/NeoServer.OTB.Tests/Properties/launchSettings.json
+/tests/NeoServer.Loaders.Tests/Properties/launchSettings.json
+/src/ApplicationServer/NeoServer.Server/Properties/launchSettings.json
+/src/ApplicationServer/NeoServer.Server.Compiler/Properties/launchSettings.json
+/src/Extensions/NeoServer.Scripts.Lua/Properties/launchSettings.json
+/src/GameWorldSimulator/NeoServer.Game.Items/Properties/launchSettings.json
+/src/Loaders/NeoServer.OTBM/Properties/launchSettings.json
+/src/ApplicationServer/PoriginsServer.Server/Properties/launchSettings.json
+
+# Sensitive data directories
+keys/
+certificates/
+secrets/
+
+# Server runtime files
+server.log
+*.pid

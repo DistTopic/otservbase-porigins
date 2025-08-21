@@ -1,0 +1,40 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\ApplicationServer\PoriginsServer.Server.Helpers\PoriginsServer.Server.Helpers.csproj"/>
+        <ProjectReference Include="..\..\Core\Domain\Domain.csproj" />
+        <ProjectReference Include="..\..\Database\PoriginsServer.Data.InMemory.DataStores\PoriginsServer.Data.InMemory.DataStores.csproj"/>
+        <ProjectReference Include="..\..\ApplicationServer\PoriginsServer.Server\PoriginsServer.Server.csproj"/>
+        <ProjectReference Include="..\..\Database\PoriginsServer.Data\PoriginsServer.Data.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="serilog" Version="$(Serilog_Version)"/>
+        <PackageReference Include="System.Text.Json" Version="9.0.6"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Remove="Attributes\**"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Remove="Attributes\**"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Remove="Attributes\**"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Folder Include="OTBM\"/>
+        <Folder Include="OTB\"/>
+    </ItemGroup>
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <Platforms>AnyCPU;x64</Platforms>
+        <IsPublishable>false</IsPublishable>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+
+</Project>

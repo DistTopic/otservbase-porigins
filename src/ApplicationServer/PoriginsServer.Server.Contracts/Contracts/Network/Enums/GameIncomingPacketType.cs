@@ -1,0 +1,105 @@
+namespace PoriginsServer.Server.Common.Contracts.Network.Enums;
+
+public enum GameIncomingPacketType : byte
+{
+    None = 0x00,
+    PlayerLoginRequest = 0x01,
+    PlayerLogIn = 0x0A,
+    PlayerLogOut = 0x14, // logout
+    ClientEnterGame = 0x15, // client enter game
+    Ping = 0x1E, // keep alive / ping response
+    AutoMove = 0x64, // move with autowalk
+    WalkNorth = 0x65, // move north
+    WalkEast = 0x66, // move east
+    WalkSouth = 0x67, // move south
+    WalkWest = 0x68, // move west
+    CancelAutoWalk = 0x69, // stop-autowalk
+    WalkNorteast = 0x6A,
+    WalkSoutheast = 0x6B,
+    WalkSouthwest = 0x6C,
+    WalkNorthwest = 0x6D,
+    TurnNorth = 0x6F, // turn north
+    TurnEast = 0x70, // turn east
+    TurnSouth = 0x71, // turn south
+    TurnWest = 0x72, // turn west
+    ItemThrow = 0x78, // throw item
+    PlayerPurchase = 0x7A,
+    PlayerSale = 0x7B,
+    CloseShop = 0x7C, //close shop
+    TradeRequest = 0x7D, // Request trade
+    TradeLook = 0x7E, // Look at an item in trade
+    TradeAccept = 0x7F, // Accept trade
+    TradeCancel = 0x80, // Close/cancel trade
+    ItemUse = 0x82, // use item
+    ItemUseOn = 0x83, // use item
+    ItemUseOnCreature = 0x84, // battle window
+    ItemRotate = 0x85, // rotate item
+    ContainerClose = 0x87, // close container
+    ContainerUp = 0x88, // "up-arrow" - container
+    WindowText = 0x89,
+    WindowHouse = 0x8A,
+    LookAt = 0x8C, // look at item
+    LookInBattleList = 0x8D,
+    JoinAgression = 0x8E,
+    Speech = 0x96, // say something
+    ChannelListRequest = 0x97, // request Channels
+    ChannelOpen = 0x98, // open Channel
+    ChannelClose = 0x99, // close Channel
+    ChannelOpenPrivate = 0x9A, // open priv
+    ReportProcess = 0x9B, // process report
+    ReportClose = 0x9C, // gm closes report
+    ReportCancel = 0x9D, // player cancels report
+    NpcChannelClose = 0x9E, // player cancels report
+    ChangeModes = 0xA0, // set attack and follow mode
+    Attack = 0xA1, // attack
+    Follow = 0xA2, // follow
+    PartyInvite = 0xA3,
+    PartyJoin = 0xA4,
+    PartyRevoke = 0xA5,
+    PartyPassLeadership = 0xA6,
+    PartyLeave = 0xA7,
+    EnableSharedExp = 0xA8,
+    ChannelCreatePrivate = 0xAA,
+    ChannelInvite = 0xAB,
+    ChannelExclude = 0xAC,
+    StopAllActions = 0xBE, // cancel move
+    ResendTile = 0xC9, // client request to resend the tile
+
+    ResentContainer =
+        0xCA, // client request to resend the container (happens when you store more than container maxsize)
+    OutfitChangeRequest = 0xD2, // request outfit
+    OutfitChangeCompleted = 0xD3, // set outfit
+    AddVip = 0xDC,
+    RemoveVip = 0xDD,
+    EditVip = 0xDE,
+    VipGroupActions = 0xDF, // VIP Group actions (create/edit/remove) like Canary
+    VipPlayerMoveToGroup = 0xE1, // Move VIP player to group
+    VipStatusRequest = 0xE2, // Request VIP list with status
+    VipConfigurationUpdate = 0xE3, // Update VIP configuration
+    VipDescriptionUpdate = 0xE4, // Update VIP description/note
+    DailyRewardCollect = 0xE5, // Daily reward collection
+    ReportBug = 0xE6,
+    ReportViolation = 0xE7,
+    ReportDebugAssertion = 0xE8,
+    RequestBless = 0xCF, // Request blessing
+    BugTracker = 0x5B, // Bug tracker / Quest line tracker (0x5B = 91)
+    RequestQuestLog = 0xF0, // Request quest log
+    // Quick Loot functionality for protocol 1098
+    QuickLoot = 0x8F, // 143 - Quick loot command (corrected from Canary reference)
+    // Market functionality for protocol 1098
+    MarketLeave = 0xF4, // 244 - Market leave
+    MarketBrowse = 0xF5, // 245 - Market browse
+    MarketCreate = 0xF6, // 246 - Market create offer
+    MarketCancel = 0xF7, // 247 - Market cancel offer
+    MarketAccept = 0xF8, // 248 - Market accept offer
+    // Store functionality
+    OpenStore = 0xFA, // Open store
+    RequestStoreOffers = 0xFB, // Request store offers
+    // Stash functionality for protocol 1098  
+    UseStash = 0x28, // 40 - Use stash (from protocolcodes.h ClientUseStash = 40)
+    NewPing = 0x40,
+    ExtendedOpcode = 0x32,
+    Disconnect = 0x0F,
+    PingBack = 0x1D,
+    Any = 0xFF // Do not send
+}

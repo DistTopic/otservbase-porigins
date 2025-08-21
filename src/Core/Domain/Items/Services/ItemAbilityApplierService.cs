@@ -1,0 +1,147 @@
+using Domain.Common.Contracts.Creatures;
+using Domain.Common.Contracts.Items;
+using Domain.Common.Contracts.Services;
+using Domain.Common.Creatures.Structs;
+using Domain.Common.Helpers;
+using Domain.Common.Item;
+using Domain.Common.Results;
+using Domain.Creatures.Conditions.Enums;
+
+namespace Domain.Items.Services;
+
+public class ItemAbilityApplierService : IItemAbilityApplierService
+{
+    public Result ApplyAbilities(IPlayer player, IItem item)
+    {
+        if (Guard.AnyNull(player, item))
+            throw new ArgumentException($"[{nameof(ItemAbilityApplierService)}] Player or item cannot be null");
+
+        if (item.Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.Speed, out var speed))
+            player.IncreaseSpeed(speed);
+
+        if (item.Metadata.Attributes.TryGetAttribute<bool>(ItemTypeAttribute.Invisible, out var invisible) && invisible)
+            player.TurnInvisible();
+
+        if (item.Metadata.Attributes.TryGetAttribute<bool>(ItemTypeAttribute.ManaShield, out var manaShield) &&
+            manaShield)
+            player.EnableManaShield();
+
+        if (item.Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.HealthGain, out var healthGain) &&
+            healthGain > 0)
+        {
+            item.Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.HealTicks, out var ticks);
+
+            player.AddRegenerationBonus(new RegenerationBonus
+            {
+                Gain = healthGain,
+                Ticks = ticks,
+                Type = RegenerationType.Health
+            });
+        }
+
+        if (item.Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.ManaGain, out var manaGain) &&
+            manaGain > 0)
+        {
+            item.Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.ManaTicks, out var ticks);
+
+            player.AddRegenerationBonus(new RegenerationBonus
+            {
+                Gain = manaGain,
+                Ticks = ticks,
+                Type = RegenerationType.Mana
+            });
+        }
+
+        ToggleConditions(player, item, true);
+
+        return Result.Success;
+    }
+
+    public Result RemoveAbilities(IPlayer player, IItem item)
+    {
+        if (Guard.AnyNull(player, item))
+            throw new ArgumentException($"[{nameof(ItemAbilityApplierService)}] Player or item cannot be null");
+
+        if (item.Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.Speed, out var speed))
+            player.DecreaseSpeed(speed);
+
+        if (item.Metadata.Attributes.TryGetAttribute<bool>(ItemTypeAttribute.Invisible, out var invisible) && invisible)
+            player.TurnVisible();
+
+        if (item.Metadata.Attributes.TryGetAttribute<bool>(ItemTypeAttribute.ManaShield, out var manaShield) &&
+            manaShield)
+            player.DisableManaShield();
+
+        if (item.Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.HealthGain, out var healthGain) &&
+            healthGain > 0)
+        {
+            item.Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.HealTicks, out var ticks);
+
+            player.RemoveRegenerationBonus(new RegenerationBonus
+            {
+                Gain = healthGain,
+                Ticks = ticks,
+                Type = RegenerationType.Health
+            });
+        }
+
+        if (item.Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.ManaGain, out var manaGain) &&
+            manaGain > 0)
+        {
+            item.Metadata.Attributes.TryGetAttribute<ushort>(ItemTypeAttribute.ManaTicks, out var ticks);
+
+            player.RemoveRegenerationBonus(new RegenerationBonus
+            {
+                Gain = manaGain,
+                Ticks = ticks,
+                Type = RegenerationType.Mana
+            });
+        }
+
+        ToggleConditions(player, item, false);
+
+        return Result.Success;
+    }
+
+    private static void ToggleConditions(IPlayer player, IItem item, bool supress)
+    {
+        ReadOnlySpan<ItemTypeAttribute> suppressAttributes =
+        [
+            ItemTypeAttribute.SuppressDrown, ItemTypeAttribute.SuppressDrunk,
+            ItemTypeAttribute.SuppressCurse, ItemTypeAttribute.SuppressDazzle,
+            ItemTypeAttribute.SuppressEnergy, ItemTypeAttribute.SuppressFire,
+            ItemTypeAttribute.SuppressFreeze, ItemTypeAttribute.SuppressPhysical,
+            ItemTypeAttribute.SuppressPoison
+        ];
+
+        foreach (var suppressAttribute in suppressAttributes)
+        {
+            if (!item.Metadata.Attributes.TryGetAttribute<bool>(suppressAttribute, out var suppress)) continue;
+            if (!suppress) continue;
+
+            var condition = suppressAttribute switch
+            {
+                ItemTypeAttribute.SuppressDrown => ConditionType.Drowning,
+                ItemTypeAttribute.SuppressDrunk => ConditionType.Drunk,
+                ItemTypeAttribute.SuppressCurse => ConditionType.Cursed,
+                ItemTypeAttribute.SuppressDazzle => ConditionType.Dazzled,
+                ItemTypeAttribute.SuppressEnergy => ConditionType.Electrified,
+                ItemTypeAttribute.SuppressFire => ConditionType.Burning,
+                ItemTypeAttribute.SuppressFreeze => ConditionType.Freezing,
+                ItemTypeAttribute.SuppressPhysical => ConditionType.None,
+                ItemTypeAttribute.SuppressPoison => ConditionType.Poisoned,
+                _ => ConditionType.None
+            };
+
+            if (condition == ConditionType.None) continue;
+
+            if (supress)
+            {
+                player.DisableCondition(condition);
+                return;
+            }
+
+            player.EnableCondition(condition);
+        }
+    }
+}

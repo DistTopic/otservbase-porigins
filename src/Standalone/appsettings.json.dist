@@ -1,0 +1,100 @@
+{
+  "server": {
+    "version": 1098,
+    "otb": "items.otb",
+    "otbm": "gold.otbm",
+    "data": "data",
+    "extensions": "extensions",
+    "serverName": "Porigins",
+    "serverIp": "127.0.0.1",
+    "serverLoginPort": 7171,
+    "serverGamePort": 7172,
+    "autoReloadScripts": false,
+    "save": {
+      "players": 60
+    }
+  },
+  "game": {
+    "experienceRate": 20000,
+    "lootRate": 2,
+    "baseSpeed": 109,
+    "logoutBlockDuration": 60000,
+    "protectionZoneBlockDuration": 60000,
+    "infiniteRuneCharges": false,
+    "skillsRate": {
+      "sword": 1.2,
+      "club": 1.2,
+      "axe": 1.2,
+      "shielding": 1.2,
+      "distance": 1.2,
+      "magic": 1.2,
+      "fist": 1.2,
+      "fishing": 1.5
+    },
+    "death": {
+      "isDeathListEnabled": true,
+      "deathListRequiredTime": 60000,
+      "deathAssistCount": 4,
+      "maxDeathRecords": 5
+    },
+    "pvp": {
+      "pvpType": "OptionalPvP",
+      "protectionLevel": 20,
+      "skullSystemEnabled": true,
+      "dayKillsToRedSkull": 1,
+      "dayKillsToBlackSkull": 2,
+      "weekKillsToRedSkull": 5,
+      "weekKillsToBlackSkull": 10,
+      "monthKillsToRedSkull": 10,
+      "monthKillsToBlackSkull": 20,
+      "whiteSkullDurationMinutes": 1,
+      "redSkullDurationDays": 30,
+      "blackSkullDurationDays": 45,
+      "orangeSkullDurationDays": 7
+    },
+    "combat": {
+      "attackSpeedMultiplier": 1,
+      "infiniteAmmo": false,
+      "infiniteThrowingWeapon": false
+    },
+    "report": {
+      "reportMaxTime": 60
+    }
+  },
+  "client": {
+    "otcv8": {
+      "GameExtendedOpcode": false,
+      "GameEnvironmentEffect": false,
+      "GameExtendedClientPing": true,
+      "GameItemTooltip": false
+    }
+  },
+  "database": {
+    "connections": {
+      "INMEMORY": "porigins",
+      "POSTGRESQL": "host=localhost;port=5432;database=porigins;username=YOUR-USERNAEM-HERE;password=YOUR-PASSWORD-HERE;"
+    },
+    "active": "POSTGRESQL"
+  },
+  "features": {
+    "useInMemoryDatabase": false,
+    "enablePokemonSystem": true
+  },
+  "discord": {
+    "webhooks": {
+      "pokemonCapture": ""
+    },
+    "botName": "Pokemon Capture System",
+    "enabled": true
+  },
+  "Log": {
+    "MinimumLevel": "Information"
+  },
+  "GrayLog": {
+    "Enable": false,
+    "HostnameOrAddress": "127.0.0.1",
+    "Port": 12201,
+    "HostnameOverride": "Porigins",
+    "Facility": "Standalone"
+  }
+}

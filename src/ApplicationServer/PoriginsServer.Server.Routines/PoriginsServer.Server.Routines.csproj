@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <Platforms>AnyCPU;x64</Platforms>
+        <IsPublishable>false</IsPublishable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\ApplicationServer\PoriginsServer.Server.Commands\PoriginsServer.Server.Commands.csproj"/>
+        <ProjectReference Include="..\..\ApplicationServer\PoriginsServer.Server\PoriginsServer.Server.csproj"/>
+        <ProjectReference Include="..\..\Core\Domain\Domain.csproj" />
+    </ItemGroup>
+
+</Project>
